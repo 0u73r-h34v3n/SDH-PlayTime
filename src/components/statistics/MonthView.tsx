@@ -273,7 +273,7 @@ export function MonthView({ statistics }: MonthViewProps) {
 				},
 			},
 		}),
-		[yMax, settings.displayTime.showTimeInHours, games.length, isStacked],
+		[yMax, settings.displayTime.showTimeInHours, showLegend, isStacked],
 	);
 
 	return (
