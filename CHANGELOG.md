@@ -16,7 +16,7 @@ Recommendation: for ease of reading, use the following order:
 - Changed
 - Fixed
 -->
-## [Unreleased]
+## [3.3.3] - 2026-12-13
 
 ### Changed
 - Build fully minified ES2022 frontend bundles, with source maps enabled only when `VITE_SOURCEMAP=true`.
