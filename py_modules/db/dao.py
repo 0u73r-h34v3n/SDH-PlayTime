@@ -551,10 +551,14 @@ class Dao:
             GameStats AS (
                 SELECT
                     game_id,
-                    -- Sum duration ONLY for sessions within the specified period.
-                    SUM(CASE WHEN date_time >= :start AND date_time < :end THEN duration ELSE 0 END) AS period_duration,
-                    -- Get the absolute last played date for the game across all time.
-                    MAX(date_time) AS last_played_date
+                    -- Count only real sessions, as the activity charts do. Filter the
+                    -- aggregates, not the rows, to preserve checksum aliases.
+                    SUM(duration) FILTER (
+                        WHERE migrated IS NULL
+                            AND date_time >= :start AND date_time < :end
+                    ) AS period_duration,
+                    -- Last played is still measured across all dates.
+                    MAX(date_time) FILTER (WHERE migrated IS NULL) AS last_played_date
                 FROM play_time
                 GROUP BY game_id
             )
@@ -569,8 +573,6 @@ class Dao:
                 ) AS game_name,
                 NULLIF(GROUP_CONCAT(DISTINCT CASE WHEN gd.game_id <> cm.component_leader_id THEN gd.game_id END), '') AS aliases_id
             FROM ComponentMapping cm
-            -- Join to get the calculated stats for each game. INNER JOIN naturally filters out
-            -- games that have never been played at all.
             JOIN GameStats gs ON cm.game_id = gs.game_id
             -- Join to get the names of the games.
             JOIN game_dict gd ON cm.game_id = gd.game_id

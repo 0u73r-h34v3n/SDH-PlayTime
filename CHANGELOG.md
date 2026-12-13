@@ -24,6 +24,9 @@ Recommendation: for ease of reading, use the following order:
 - Remove unused Node polyfill tooling and its dependencies.
 - Update Decky UI to 5.0.1 and refresh other dependencies within their existing major versions.
 
+### Fixed
+- Manual lifetime corrections no longer change the playtime or last-played date in the two-week report.
+
 ## [3.3.2] - 2026-10-18
 
 ### Added

@@ -4,6 +4,7 @@ import shutil
 import tempfile
 import sqlite3
 from contextlib import closing
+from datetime import datetime
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 from py_modules.tests.helpers import remove_date_fields
@@ -111,6 +112,40 @@ class TestPlugin(unittest.IsolatedAsyncioTestCase):
                 }
             ],
         )
+
+    async def test_manual_correction_changes_lifetime_but_not_recent_playtime(self):
+        plugin = self.main.Plugin()
+        await plugin._main()
+        await plugin.set_current_user("76561198012120058")
+        game = {"id": "3536189763", "name": "Grand Theft Auto: San Andreas"}
+        session = datetime(2025, 1, 7, 10)
+        correction = datetime(2025, 1, 8, 10)
+        start = int(session.timestamp())
+        await plugin.add_time(
+            {
+                "started_at": start,
+                "ended_at": start + 600,
+                "game_id": game["id"],
+                "game_name": game["name"],
+            }
+        )
+
+        with patch("py_modules.time_tracking.datetime", wraps=datetime) as clock:
+            clock.now.return_value = correction
+            await plugin.apply_manual_time_correction([{"game": game, "time": 3600}])
+
+        with patch("py_modules.statistics.datetime", wraps=datetime) as clock:
+            clock.now.return_value = correction
+            (recent,) = await plugin.statistics_for_last_two_weeks()
+        lifetime = {
+            entry["game"]["id"]: entry["totalTime"]
+            for entry in await plugin.fetch_playtime_information()
+        }
+
+        self.assertEqual(recent["game"], game)
+        self.assertEqual(recent["totalTime"], 600)
+        self.assertEqual(recent["lastPlayedDate"], session.isoformat())
+        self.assertEqual(lifetime[game["id"]], 3600)
 
     async def test_unload_logs_message(self):
         plugin = self.main.Plugin()

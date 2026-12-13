@@ -100,6 +100,45 @@ class TestDao(AbstractDatabaseTest):
 
         self.assertEqual(self._get_overall_time_for_game("1001"), 3600)
 
+    def test_period_report_keeps_checksum_aliases_without_counting_corrections(self):
+        session = datetime(2025, 1, 6, 10)
+        correction = datetime(2025, 1, 7, 10)
+        self.dao.save_game_dict("1001", "Tracked game")
+        self.dao.save_play_time(session, 600, "1001")
+        self.dao.apply_manual_time_for_game(
+            correction, "1001", "Tracked game", 0, "manually-changed"
+        )
+        self.dao.apply_manual_time_for_game(
+            correction, "1002", "Alias", 3000, "manually-changed"
+        )
+        for game_id in ("1001", "1002"):
+            self.dao.save_game_checksum(game_id, "shared", "SHA256", 16, None, None)
+        self.dao.apply_manual_time_for_game(
+            correction, "1003", "Correction only", 1200, "manually-changed"
+        )
+
+        (game,) = self.dao.fetch_playtime_information_for_period(
+            datetime(2025, 1, 6), datetime(2025, 1, 13)
+        )
+        self.assertEqual((game.game_id, game.aliases_id), ("1001", "1002"))
+        self.assertEqual(game.total_time, 600)
+        self.assertEqual(game.last_played_date, session.isoformat())
+
+    def test_period_report_ignores_legacy_steamless_adjustments(self):
+        session = datetime(2025, 1, 6, 10)
+        self.dao.save_game_dict("1001", "Tracked game")
+        self.dao.save_play_time(session, 600, "1001")
+        self.dao.apply_manual_time_for_game(
+            datetime(2025, 1, 8), "1001", "Tracked game", 3600, "steam-less-time"
+        )
+
+        (game,) = self.dao.fetch_playtime_information_for_period(
+            datetime(2025, 1, 6), datetime(2025, 1, 13)
+        )
+        self.assertEqual(game.total_time, 600)
+        self.assertEqual(game.last_played_date, session.isoformat())
+        self.assertEqual(self._get_overall_time_for_game("1001"), 3600)
+
     def test_should_have_date_before(self):
         self.dao.save_game_dict("1001", "Zelda BOTW")
         self.dao.save_play_time(datetime(2023, 1, 1), 3600, "1001")
