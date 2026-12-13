@@ -36,8 +36,7 @@ interface HeaderProperties {
 
 function Header({ gameId }: HeaderProperties) {
 	const { reports, currentSettings: settings } = useLocator();
-	const [gameName, setGameName] = useState("");
-	const [playedTime, setPlayedTime] = useState("");
+	const [summary, setSummary] = useState<GamePlaytimeSummary | null>(null);
 
 	useEffect(() => {
 		reports
@@ -47,23 +46,12 @@ function Header({ gameId }: HeaderProperties) {
 					return;
 				}
 
-				const { game, totalTime } = response;
-				const { name } = game;
-
-				setGameName(name);
-				setPlayedTime(
-					humanReadableTime(
-						settings.displayTime.showTimeInHours,
-						totalTime,
-						false,
-						settings.displayTime.showSeconds,
-					),
-				);
+				setSummary(response);
 			})
 			.catch((error) => {
 				logger.error(error);
 			});
-	}, [gameId]);
+	}, [gameId, reports]);
 
 	return (
 		<header
@@ -89,12 +77,20 @@ function Header({ gameId }: HeaderProperties) {
 
 				<FocusableExt>
 					<span style={{ marginLeft: "8px", fontWeight: "bold" }}>
-						{gameName}
+						{summary?.game.name}
 					</span>
 				</FocusableExt>
 			</div>
 
-			<span>{playedTime}</span>
+			<span>
+				{summary &&
+					humanReadableTime(
+						settings.displayTime.showTimeInHours,
+						summary.totalTime,
+						false,
+						settings.displayTime.showSeconds,
+					)}
+			</span>
 		</header>
 	);
 }
@@ -228,13 +224,11 @@ export function GameActivity({ gameId }: GameActivityProperties) {
 				logger.error(error);
 				setLoading(false);
 			});
-	}, [gameId]);
+	}, [gameId, reports]);
 
+	const { data, interval } = currentPage.current();
 	const sessionsList = useMemo(() => {
-		return currentPage
-			.current()
-			.data // NOTE: Copy original array
-			.slice(0)
+		return data
 			.filter((statistics) => statistics.total)
 			.sort(sortDateDesc)
 			.reduce<SessionByDay>((accumulator, session) => {
@@ -259,7 +253,7 @@ export function GameActivity({ gameId }: GameActivityProperties) {
 
 				return accumulator;
 			}, {});
-	}, [currentPage.current().interval.start.getTime()]);
+	}, [data]);
 
 	const onNextYear = () => {
 		setLoading(true);
@@ -308,7 +302,7 @@ export function GameActivity({ gameId }: GameActivityProperties) {
 					<Pager
 						onNext={onNextYear}
 						onPrev={onPrevYear}
-						currentText={formatYearInterval(currentPage.current().interval)}
+						currentText={formatYearInterval(interval)}
 						hasNext={currentPage.hasNext()}
 						hasPrev={currentPage.hasPrev()}
 						isEnabledChangePagesWithTriggers={true}
@@ -322,9 +316,9 @@ export function GameActivity({ gameId }: GameActivityProperties) {
 
 			{!isLoading && currentPage && (
 				<>
-					<YearlyAverageAndOverall statistics={currentPage.current().data} />
+					<YearlyAverageAndOverall statistics={data} />
 
-					<YearView statistics={currentPage.current().data} />
+					<YearView statistics={data} />
 
 					<Sessions
 						sessionsList={sessionsList}
