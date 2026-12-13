@@ -15,7 +15,7 @@ export class SteamSleepEventsMiddleware implements Mountable {
 		this.suspendPreparation = new SuspendPreparationSleepEvents(
 			eventBus,
 			clock,
-			() => this.useLegacySleepEvents(),
+			() => this.mountLegacySleepEvents(),
 		);
 		this.legacyListeners = [
 			new SystemSleepEvents(eventBus, clock),
@@ -35,10 +35,10 @@ export class SteamSleepEventsMiddleware implements Mountable {
 			return true;
 		}
 
-		return this.useLegacySleepEvents();
+		return this.mountLegacySleepEvents();
 	}
 
-	private useLegacySleepEvents() {
+	private mountLegacySleepEvents() {
 		this.activeListener = undefined;
 
 		for (const listener of this.legacyListeners) {

@@ -12,7 +12,7 @@ export class UserSleepEvents extends SleepEventsListener {
 		);
 	}
 
-	private useUserSleepEvents() {
+	private registerUserSleepEvents() {
 		this.activeHooks.push(
 			SteamClient.User.RegisterForPrepareForSystemSuspendProgress(() => {
 				this.emitSleepEvent(SteamUIStore.RunningApps, "Suspended");
@@ -35,7 +35,7 @@ export class UserSleepEvents extends SleepEventsListener {
 			logger.info(
 				"SteamClient.User sleep events are available. Starting use them...",
 			);
-			this.useUserSleepEvents();
+			this.registerUserSleepEvents();
 
 			return true;
 		} catch (error) {

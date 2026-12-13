@@ -39,7 +39,7 @@ export class MobXSleepEvents extends SleepEventsListener {
 		};
 	}
 
-	private useMobXSleepEventsListener(
+	private registerMobXSleepEventsListener(
 		mobXSleepEventsObservable: MobXSleepObservables,
 	) {
 		const unregisterSuspendingObservable =
@@ -95,7 +95,7 @@ export class MobXSleepEvents extends SleepEventsListener {
 			}
 
 			logger.info("Steam sleep events are unavailable. Run MobX listener...");
-			this.useMobXSleepEventsListener(mobXSleepEventsObservable);
+			this.registerMobXSleepEventsListener(mobXSleepEventsObservable);
 
 			return true;
 		} catch (error) {
