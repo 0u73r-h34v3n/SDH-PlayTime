@@ -60,6 +60,21 @@ export function Chart<TType extends ChartType = ChartType>({
 	const chartRef = useRef<ChartJS<TType> | null>(null);
 
 	useEffect(() => {
+		const chart = chartRef.current;
+		const mergedOptions = {
+			...DEFAULT_CHART_OPTIONS,
+			...options,
+		} as ChartOptions<TType>;
+
+		if (chart && "type" in chart.config && chart.config.type === type) {
+			chart.data = data;
+			chart.options = mergedOptions;
+			chart.update("none");
+			return;
+		}
+
+		chart?.destroy();
+		chartRef.current = null;
 		const canvas = canvasRef.current;
 
 		if (!canvas) {
@@ -75,32 +90,16 @@ export function Chart<TType extends ChartType = ChartType>({
 		chartRef.current = new ChartJS(ctx, {
 			type,
 			data,
-			options: { ...DEFAULT_CHART_OPTIONS, ...options } as ChartOptions<TType>,
+			options: mergedOptions,
 		});
-
-		return () => {
-			if (chartRef.current) {
-				chartRef.current.destroy();
-				chartRef.current = null;
-			}
-		};
-	}, [type]);
+	}, [type, data, options]);
 
 	useEffect(() => {
-		const chart = chartRef.current;
-
-		if (!chart) {
-			return;
-		}
-
-		chart.data = data;
-		chart.options = {
-			...DEFAULT_CHART_OPTIONS,
-			...options,
-		} as ChartOptions<TType>;
-
-		chart.update("none");
-	}, [data, options]);
+		return () => {
+			chartRef.current?.destroy();
+			chartRef.current = null;
+		};
+	}, []);
 
 	return <canvas ref={canvasRef} style={style} height={height} />;
 }
