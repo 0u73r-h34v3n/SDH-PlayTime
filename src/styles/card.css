@@ -191,14 +191,6 @@
 
 .deck-focused ._54PuCatl_tYG836TOs4Mv .main-cover,
 ._54PuCatl_tYG836TOs4Mv .main-cover:hover:not(._3VOR2AeYATx3qSE0I-Pm-5) {
-	transform: translateZ(15px);
-	filter: brightness(1) contrast(0.95) saturate(1);
-	box-shadow: 0px 12px 10px 0px rgba(0, 0, 0, 0.5);
-	z-index: 12;
-}
-
-.deck-focused ._54PuCatl_tYG836TOs4Mv .main-cover,
-._54PuCatl_tYG836TOs4Mv .main-cover:hover:not(._3VOR2AeYATx3qSE0I-Pm-5) {
 	transform: rotateX(3deg) translateZ(15px);
 	filter: brightness(1.1) contrast(0.95) saturate(1);
 	box-shadow: 0px 14px 12px 0px rgba(0, 0, 0, 0.3);
