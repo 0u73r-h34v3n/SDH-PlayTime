@@ -117,8 +117,8 @@ export const StackedWeekView: FC<{ statistics: DailyStatistics[] }> = ({
 		<FocusableExt>
 			<div className="playtime-chart">
 				<div className="playtime-chart">
-					{coloredStackedDayTimes.map((dayTime, index) => (
-						<HorizontalContainer key={`${dayTime.dayOfWeek}${index}`}>
+					{coloredStackedDayTimes.map((dayTime) => (
+						<HorizontalContainer key={dayTime.date.getTime()}>
 							<div
 								style={{
 									width: "10%",

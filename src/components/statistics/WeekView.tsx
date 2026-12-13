@@ -25,8 +25,8 @@ export const WeekView: FC<{ statistics: DailyStatistics[] }> = (props) => {
 		<FocusableExt>
 			<div className="playtime-chart">
 				<div className="playtime-chart">
-					{dayTimes.map((dayTime, index) => (
-						<HorizontalContainer key={`${dayTime.dayOfWeek}${index}`}>
+					{dayTimes.map((dayTime) => (
+						<HorizontalContainer key={dayTime.date.getTime()}>
 							<div
 								style={{
 									width: "10%",

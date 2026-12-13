@@ -95,8 +95,8 @@ export function ReplayHero({
 				<div className="replay-hero-subtitle">Your Year in Retrospective</div>
 
 				<div className="replay-stats-grid">
-					{stats.map((stat, index) => (
-						<div className="replay-stat-card" key={`stat-${index}`}>
+					{stats.map((stat) => (
+						<div className="replay-stat-card" key={stat.label}>
 							<div className="replay-stat-icon">{stat.icon}</div>
 							<div className="replay-stat-value">{stat.value}</div>
 							<div className="replay-stat-label">{stat.label}</div>

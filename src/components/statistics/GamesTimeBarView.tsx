@@ -96,7 +96,7 @@ function GamesTimeBarViewWithCovers({
 
 				return (
 					<FocusableExt
-						key={`${it.game.name}${index}`}
+						key={it.game.id}
 						focusWithinClassName="deck-focused"
 						onOptionsButton={onOptionsPress}
 						onOptionsActionDescription={
@@ -198,8 +198,8 @@ export const GamesTimeBarView: React.FC<GamesTimeBarViewProperties> = ({
 
 	return (
 		<div className="games-by-week">
-			{sortedByTime.map((it, index) => (
-				<FocusableExt key={`${it.game.name}${index}`}>
+			{sortedByTime.map((it) => (
+				<FocusableExt key={it.game.id}>
 					<VerticalContainer>
 						<div style={hide_text_on_overflow}>{it.game.name}</div>
 
