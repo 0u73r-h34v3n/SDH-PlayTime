@@ -9,7 +9,6 @@ import { ChartStyle } from "../app/settings";
 import { GamesTimeBarView } from "../components/statistics/GamesTimeBarView";
 import { PieView } from "../components/statistics/PieView";
 import { useLocator } from "../locator";
-import { useStore } from "@nanostores/react";
 import { $toggleUpdateInListeningComponents } from "@src/stores/ui";
 
 export const ReportOverall = () => {
@@ -22,35 +21,33 @@ export const ReportOverall = () => {
 	} = useLocator();
 	const [data, setData] = useState<GamePlaytimeDetails[]>([]);
 	const [isLoading, setLoading] = useState<boolean>(false);
-	const sortType = currentSettings.selectedSortByOption || "mostPlayed";
-	const toggleUpdateInListeningComponents = useStore(
-		$toggleUpdateInListeningComponents,
-	);
+	const { selectedSortByOption } = currentSettings;
 
 	const selectedSortOptionByKey =
-		getSelectedSortOptionByKey(currentSettings.selectedSortByOption) ||
-		"MOST_PLAYED";
+		getSelectedSortOptionByKey(selectedSortByOption) || "MOST_PLAYED";
 	const sortOptionName = SortBy[selectedSortOptionByKey].name;
 	const sectionTitle = `Sort ${sortOptionName}`;
 
 	useEffect(() => {
-		setLoading(true);
+		return $toggleUpdateInListeningComponents.subscribe(() => {
+			setLoading(true);
 
-		reports
-			.overallStatistics()
-			.then((it) => {
-				setData(it);
-				setLoading(false);
-			})
-			.catch((error) => {
-				logger.error(error);
-				setLoading(false);
-			});
-	}, [toggleUpdateInListeningComponents]);
+			reports
+				.overallStatistics()
+				.then((it) => {
+					setData(it);
+					setLoading(false);
+				})
+				.catch((error) => {
+					logger.error(error);
+					setLoading(false);
+				});
+		});
+	}, [reports]);
 
 	const sortedData = useMemo(
-		() => sortPlayedTime(data, currentSettings.selectedSortByOption),
-		[sortType, data],
+		() => sortPlayedTime(data, selectedSortByOption),
+		[data, selectedSortByOption],
 	);
 
 	if (isLoading) {

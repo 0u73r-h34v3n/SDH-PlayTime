@@ -38,22 +38,20 @@ export const ReportMonthly = () => {
 		$toggleUpdateInListeningComponents,
 	);
 	const prevToggleRef = useRef(toggleUpdateInListeningComponents);
-	const sortType = currentSettings.selectedSortByOption || "mostPlayed";
-	const { interval } = currentPage.current();
-	const { start, end } = interval;
+	const { selectedSortByOption } = currentSettings;
+	const { data, interval } = currentPage.current();
 
 	const selectedSortOptionByKey =
-		getSelectedSortOptionByKey(currentSettings.selectedSortByOption) ||
-		"MOST_PLAYED";
+		getSelectedSortOptionByKey(selectedSortByOption) || "MOST_PLAYED";
 	const sortOptionName = SortBy[selectedSortOptionByKey].name;
 
 	const sortedData = useMemo(
 		() =>
 			sortPlayedTime(
-				convertDailyStatisticsToGameWithTime(currentPage.current().data),
-				currentSettings.selectedSortByOption,
+				convertDailyStatisticsToGameWithTime(data),
+				selectedSortByOption,
 			),
-		[sortType, start?.getTime(), end?.getTime()],
+		[data, selectedSortByOption],
 	);
 
 	useEffect(() => {
@@ -78,7 +76,7 @@ export const ReportMonthly = () => {
 				logger.error(error);
 				setLoading(false);
 			});
-	}, [toggleUpdateInListeningComponents]);
+	}, [currentPage?.isEmpty, reports, toggleUpdateInListeningComponents]);
 
 	const onNextMonth = () => {
 		setLoading(true);
@@ -140,7 +138,7 @@ export const ReportMonthly = () => {
 					<Pager
 						onNext={onNextMonth}
 						onPrev={onPrevMonth}
-						currentText={formatMonthInterval(currentPage.current().interval)}
+						currentText={formatMonthInterval(interval)}
 						hasNext={currentPage.hasNext()}
 						hasPrev={currentPage.hasPrev()}
 						isEnabledChangePagesWithTriggers={true}
@@ -154,9 +152,9 @@ export const ReportMonthly = () => {
 
 			{!isLoading && currentPage && (
 				<div>
-					<AverageAndOverall statistics={currentPage.current().data} />
+					<AverageAndOverall statistics={data} />
 
-					<MonthView statistics={currentPage.current().data} />
+					<MonthView statistics={data} />
 
 					<PanelSection title={`Sort ${sortOptionName}`}>
 						<GamesTimeBarView
@@ -167,7 +165,7 @@ export const ReportMonthly = () => {
 						/>
 
 						{currentSettings.gameChartStyle === ChartStyle.PIE_AND_BARS && (
-							<PieView statistics={currentPage.current().data} />
+							<PieView statistics={data} />
 						)}
 					</PanelSection>
 				</div>

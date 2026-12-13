@@ -44,24 +44,22 @@ export const ReportWeekly = ({ isFromQAM = false }: ReportWeeklyProperties) => {
 	);
 	const prevToggleRef = useRef(toggleUpdateInListeningComponents);
 	const prevWeekStartsOnRef = useRef(currentSettings.weekStartsOn);
-	const sortType = currentSettings.selectedSortByOption || "mostPlayed";
+	const { selectedSortByOption } = currentSettings;
 
 	const selectedSortOptionByKey =
-		getSelectedSortOptionByKey(currentSettings.selectedSortByOption) ||
-		"MOST_PLAYED";
+		getSelectedSortOptionByKey(selectedSortByOption) || "MOST_PLAYED";
 	const sortOptionName = SortBy[selectedSortOptionByKey].name;
 	const sectionTitle = isFromQAM ? "By Game" : `Sort ${sortOptionName}`;
 
-	const { interval } = currentPage.current();
-	const { start, end } = interval;
+	const { data, interval } = currentPage.current();
 
 	const sortedData = useMemo(
 		() =>
 			sortPlayedTime(
-				convertDailyStatisticsToGameWithTime(currentPage.current().data),
-				currentSettings.selectedSortByOption,
+				convertDailyStatisticsToGameWithTime(data),
+				selectedSortByOption,
 			),
-		[sortType, start?.getTime(), end?.getTime()],
+		[data, selectedSortByOption],
 	);
 
 	useEffect(() => {
@@ -90,7 +88,12 @@ export const ReportWeekly = ({ isFromQAM = false }: ReportWeeklyProperties) => {
 				logger.error(error);
 				setLoading(false);
 			});
-	}, [toggleUpdateInListeningComponents, currentSettings.weekStartsOn]);
+	}, [
+		currentPage?.isEmpty,
+		currentSettings.weekStartsOn,
+		reports,
+		toggleUpdateInListeningComponents,
+	]);
 
 	const onNextWeek = () => {
 		setLoading(true);
@@ -124,7 +127,6 @@ export const ReportWeekly = ({ isFromQAM = false }: ReportWeeklyProperties) => {
 			});
 	};
 
-	const data = currentPage.current().data;
 	const isAnyGames =
 		data
 			.map((it) => {
@@ -158,7 +160,7 @@ export const ReportWeekly = ({ isFromQAM = false }: ReportWeeklyProperties) => {
 			<Pager
 				onNext={onNextWeek}
 				onPrev={onPrevWeek}
-				currentText={formatWeekInterval(currentPage.current().interval)}
+				currentText={formatWeekInterval(interval)}
 				hasNext={currentPage.hasNext()}
 				hasPrev={currentPage.hasPrev()}
 				prevKey={isFromQAM ? undefined : "l2"}
