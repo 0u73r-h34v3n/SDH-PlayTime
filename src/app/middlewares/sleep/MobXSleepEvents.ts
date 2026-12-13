@@ -1,20 +1,12 @@
 import type { SuspendResumeStore } from "@src/types/steam/SuspendResumeStore";
 import { isNil } from "es-toolkit";
-import {
-	getMobxObservable,
-	type MobxComputedValue,
-	type MobxObservableValue,
-} from "@src/utils/mobx";
+import { getMobxObservable, type MobxObservable } from "@src/utils/mobx";
 import logger from "@src/utils/logger";
 import { SleepEventsListener } from "./SleepEventsListener";
 
 interface MobXSleepObservables {
-	suspending:
-		| MobxComputedValue<SuspendResumeStore["m_bSuspending"]>
-		| MobxObservableValue<SuspendResumeStore["m_bSuspending"]>;
-	resuming:
-		| MobxComputedValue<SuspendResumeStore["m_bResuming"]>
-		| MobxObservableValue<SuspendResumeStore["m_bResuming"]>;
+	suspending: MobxObservable<SuspendResumeStore["m_bSuspending"]>;
+	resuming: MobxObservable<SuspendResumeStore["m_bResuming"]>;
 }
 
 export class MobXSleepEvents extends SleepEventsListener {

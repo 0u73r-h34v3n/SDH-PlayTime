@@ -1,9 +1,11 @@
-import type {
-	ComputedValue,
-	ObservableObjectAdministration,
-	ObservableValue,
-} from "mobx/dist/internal";
 import { isNil } from "es-toolkit";
+
+// This is Steam's embedded MobX API, not the API of an installed MobX package.
+export interface MobxObservable<T> {
+	observe_(
+		listener: (change: { newValue: T; oldValue: T | undefined }) => void,
+	): () => void;
+}
 
 // NOTE(ynhhoJ): https://github.com/FrogTheFrog/moondeck/blob/main/src/lib/appoverviewpatcher.ts#L122
 function getMobxAdministrationSymbol(objectWithMobx: object): Nullable<symbol> {
@@ -18,26 +20,23 @@ function getMobxAdministrationSymbol(objectWithMobx: object): Nullable<symbol> {
 	return undefined;
 }
 
-export type MobxComputedValue<T> = ComputedValue<T>;
-export type MobxObservableValue<T> = ObservableValue<T>;
-
 export function getMobxObservable<T extends object, R>(
 	steamObject: T,
 	keyToObserve: string,
-): MobxComputedValue<R> | MobxObservableValue<R> | undefined {
+): MobxObservable<R> | undefined {
 	const mobxSymbol = getMobxAdministrationSymbol(steamObject);
 
 	if (isNil(mobxSymbol)) {
 		return;
 	}
 
-	const steamUiStoreObservable = steamObject[
-		mobxSymbol as keyof T
-	] as unknown as ObservableObjectAdministration;
+	const administration = steamObject[mobxSymbol as keyof T] as unknown as {
+		values_: ReadonlyMap<string, MobxObservable<R>>;
+	};
 
-	if (isNil(steamUiStoreObservable)) {
+	if (isNil(administration)) {
 		return;
 	}
 
-	return steamUiStoreObservable.values_.get(keyToObserve);
+	return administration.values_.get(keyToObserve);
 }
