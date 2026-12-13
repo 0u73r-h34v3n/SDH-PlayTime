@@ -11,7 +11,15 @@ interface LocatorProviderProperties {
 
 export const LocatorProvider: React.FC<
 	LocatorDependencies & LocatorProviderProperties
-> = ({ children, ...deps }) => {
+> = ({
+	children,
+	reports,
+	settings,
+	sessionPlayTime,
+	timeManipulation,
+	trackingService,
+	associationService,
+}) => {
 	const [isLoaded, setIsLoaded] = useState(false);
 	const [currentSettings, setCurrentSettings] =
 		useState<PlayTimeSettings>(DEFAULTS);
@@ -19,28 +27,31 @@ export const LocatorProvider: React.FC<
 	useEffect(() => {
 		setIsLoaded(false);
 
-		deps.settings.get().then((it) => {
+		settings.get().then((it) => {
 			setCurrentSettings(it);
 			setIsLoaded(true);
 		});
-	}, []);
+	}, [settings]);
 
 	const locator: Locator = useMemo(
 		() => ({
-			...deps,
-			currentSettings: currentSettings,
-			setCurrentSettings,
-		}),
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-		[
+			reports,
+			settings,
+			sessionPlayTime,
+			timeManipulation,
+			trackingService,
+			associationService,
 			currentSettings,
 			setCurrentSettings,
-			deps.reports,
-			deps.settings,
-			deps.sessionPlayTime,
-			deps.timeManipulation,
-			deps.trackingService,
-			deps.associationService,
+		}),
+		[
+			currentSettings,
+			reports,
+			settings,
+			sessionPlayTime,
+			timeManipulation,
+			trackingService,
+			associationService,
 		],
 	);
 

@@ -10,24 +10,26 @@ export const useTrackingStatus = (gameId?: string) => {
 	const [error, setError] = useState<Error | null>(null);
 
 	useEffect(() => {
-		if (gameId) {
-			loadStatus(gameId);
-		}
-	}, [gameId]);
+		if (!gameId) return;
 
-	const loadStatus = async (id: string) => {
-		setLoading(true);
-		setError(null);
-		try {
-			const currentStatus = await trackingService.getGameTrackingStatus(id);
-			setStatus(currentStatus);
-		} catch (err) {
-			setError(err instanceof Error ? err : new Error("Failed to load status"));
-			logger.error("Failed to load tracking status:", err);
-		} finally {
-			setLoading(false);
-		}
-	};
+		const loadStatus = async (id: string) => {
+			setLoading(true);
+			setError(null);
+			try {
+				const currentStatus = await trackingService.getGameTrackingStatus(id);
+				setStatus(currentStatus);
+			} catch (err) {
+				setError(
+					err instanceof Error ? err : new Error("Failed to load status"),
+				);
+				logger.error("Failed to load tracking status:", err);
+			} finally {
+				setLoading(false);
+			}
+		};
+
+		loadStatus(gameId);
+	}, [gameId, trackingService]);
 
 	const saveStatus = useCallback(
 		async (gameId: string, newStatus: TrackingStatus) => {

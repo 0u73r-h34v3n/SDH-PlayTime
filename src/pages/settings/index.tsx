@@ -106,18 +106,14 @@ const GeneralSettings = () => {
 	const shouldSaveSettings = useRef(false);
 	const saveQueue = useRef(Promise.resolve());
 
-	const loadSettings = () => {
+	useEffect(() => {
 		setLoaded(false);
 
 		settings.get().then((r) => {
 			setCurrent(r);
 			setLoaded(true);
 		});
-	};
-
-	useEffect(() => {
-		loadSettings();
-	}, []);
+	}, [settings]);
 
 	const updateSettings = (
 		update: (previous: PlayTimeSettings) => PlayTimeSettings,

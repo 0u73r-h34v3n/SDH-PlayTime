@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { useLocator } from "@src/locator";
 import { Backend } from "@src/app/backend";
 import logger from "@src/utils/logger";
 
@@ -10,7 +9,6 @@ export interface GameOption {
 }
 
 export const useGamesList = () => {
-	const { reports } = useLocator();
 	const [games, setGames] = useState<GameOption[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<Error | null>(null);
@@ -40,7 +38,7 @@ export const useGamesList = () => {
 		};
 
 		loadGames();
-	}, [reports]);
+	}, []);
 
 	return { games, loading, error };
 };

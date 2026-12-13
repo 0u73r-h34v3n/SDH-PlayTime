@@ -238,7 +238,7 @@ function GameTrackingMenu({
 			setCurrentStatus(status);
 			setIsLoading(false);
 		});
-	}, [gameId]);
+	}, [gameId, trackingService]);
 
 	if (isLoading) {
 		return (

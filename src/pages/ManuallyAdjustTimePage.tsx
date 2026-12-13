@@ -68,7 +68,7 @@ export const ManuallyAdjustTimePage = () => {
 
 			setLoading(false);
 		});
-	}, []);
+	}, [timeMigration]);
 
 	if (isLoading) {
 		return (
