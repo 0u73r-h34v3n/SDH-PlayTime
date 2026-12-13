@@ -53,8 +53,8 @@ Alternatively, you can build PlayTime from source by following these steps:
 
 To contribute or modify PlayTime, ensure you have the following requirements installed:
 
-* Node.js 22.12+ on the 22.x line, 24.x, or 26+
-* pnpm version 9.x.x or higher
+* Node.js 22.18+ on the 22.x line, 24.11+ on the 24.x line, or 26+
+* pnpm 12 or later
 
 You can install `pnpm` by following the instructions in the [pnpm GitHub repository](https://github.com/pnpm/pnpm).
 
@@ -82,7 +82,8 @@ This also produces `dist/index.js.map`, with source URLs using Decky's `decky://
 plugin paths. Debug maps include original dependency sources and can be large;
 run `pnpm build` without `VITE_SOURCEMAP` before packaging a release.
 
-Development React and React type definitions are pinned to `19.1.1`.
+Development React and its type definitions are pinned in `package.json`. The
+plugin uses Steam's React at runtime.
 
 Steam globals use Decky's declarations. `src/types/steam.d.ts` only supplies
 globals missing from Decky, while module augmentations add missing host methods

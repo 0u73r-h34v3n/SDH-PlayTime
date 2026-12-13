@@ -1,6 +1,13 @@
 packages:
   - .
 
+peerDependencyRules:
+  ignoreMissing:
+    - react-dom
+
+overrides:
+  'glob@>=10.2.0 <10.5.0': '>=10.5.0'
+
 allowBuilds:
   '@parcel/watcher': true
 
