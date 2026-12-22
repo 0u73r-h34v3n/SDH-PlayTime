@@ -293,6 +293,57 @@ describe("SteamPlayTimePatches", () => {
 		expect(app.minutes_playtime_last_two_weeks).toBe(2);
 	});
 
+	test("publishes cached playtime for a preloaded non-observable shortcut", () => {
+		class NonObservableOverview {
+			BHasObservables() {
+				return false;
+			}
+		}
+
+		const app = Object.assign(
+			new NonObservableOverview(),
+			createOverview(123, EAppType.Shortcut),
+			{
+				minutes_playtime_forever: 0,
+				minutes_playtime_last_two_weeks: 0,
+			},
+		);
+		setOverview(app);
+		patches.mount();
+
+		overallCache.emit(new Map([["123", { time: 390, lastDate: 4000 }]]));
+		expect(mapApps.get(123)).toBe(app);
+
+		twoWeekCache.emit(new Map([["123", { time: 90, lastDate: 4000 }]]));
+		const updated = mapApps.get(123);
+		expect(updated).not.toBe(app);
+		expect(updated).toBeInstanceOf(NonObservableOverview);
+		expect(updated).toMatchObject({
+			minutes_playtime_forever: 6.5,
+			minutes_playtime_last_two_weeks: 1.5,
+			rt_last_time_locally_played: 4000,
+			rt_last_time_played: 4000,
+			rt_last_time_played_or_installed: 4000,
+		});
+		expect(app.minutes_playtime_forever).toBe(0);
+
+		overallCache.emit(new Map([["123", { time: 391, lastDate: 4000 }]]));
+		expect(mapApps.get(123)).toBe(updated);
+	});
+
+	test("updates preloaded observable shortcuts without replacing them", () => {
+		const app = createOverview(123, EAppType.Shortcut);
+		app.BHasObservables = () => true;
+		setOverview(app);
+		patches.mount();
+
+		overallCache.emit(new Map([["123", { time: 390, lastDate: 4000 }]]));
+		twoWeekCache.emit(new Map([["123", { time: 90, lastDate: 4000 }]]));
+
+		expect(mapApps.get(123)).toBe(app);
+		expect(app.minutes_playtime_forever).toBe(6.5);
+	});
+
 	test("Map.set keeps chaining semantics and restores across remounts", () => {
 		patches.mount();
 		const patchedMapSet = mapApps.set;

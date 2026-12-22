@@ -27,9 +27,10 @@ export class SteamPlayTimePatches implements Mountable {
 		| CAppInfoStore["OnAppOverviewChange"]
 		| null = null;
 	private patchedAppInfoStore: CAppInfoStore | null = null;
-	private originalAppStoreMapAppsSet: Map<number, IAppOverview>["set"] | null =
-		null;
-	private patchedAppStoreMapApps: Map<number, IAppOverview> | null = null;
+	private appStoreMapPatch: {
+		map: Map<number, IAppOverview>;
+		originalSet: Map<number, IAppOverview>["set"];
+	} | null = null;
 	private initFromProtoPatches = new WeakSet<SteamAppOverview>();
 
 	constructor(
@@ -60,22 +61,29 @@ export class SteamPlayTimePatches implements Mountable {
 	}
 
 	private patchOverviewsFromCaches() {
-		if (!this.latestOverallTimes || !this.latestLastTwoWeeksTimes) {
+		const { latestOverallTimes, latestLastTwoWeeksTimes, appStoreMapPatch } =
+			this;
+		if (!latestOverallTimes || !latestLastTwoWeeksTimes || !appStoreMapPatch) {
 			return;
 		}
 
-		for (const [appId, time] of this.latestOverallTimes) {
-			const appOverview = appStore.GetAppOverviewByAppID(
-				Number.parseInt(appId, 10),
-			);
+		const { map, originalSet } = appStoreMapPatch;
+		for (const [appId, time] of latestOverallTimes) {
+			const appOverview = map.get(Number.parseInt(appId, 10));
+			if (appOverview?.app_type !== EAppType.Shortcut) {
+				continue;
+			}
 
-			if (appOverview?.app_type === EAppType.Shortcut) {
-				this.patchOverviewWithValues(
-					appOverview,
-					time.time,
-					this.latestLastTwoWeeksTimes.get(appId)?.time || 0,
-					time.lastDate,
-				);
+			const updatedOverview = this.patchOverviewWithValues(
+				appOverview,
+				time.time,
+				latestLastTwoWeeksTimes.get(appId)?.time || 0,
+				time.lastDate,
+				appOverview.BHasObservables?.() === false,
+			);
+			if (updatedOverview !== appOverview) {
+				// Steam observes map entry replacements for non-observable overviews.
+				originalSet.call(map, updatedOverview.appid, updatedOverview);
 			}
 		}
 	}
@@ -135,15 +143,12 @@ export class SteamPlayTimePatches implements Mountable {
 	private ReplaceAppStoreMapAppsSet() {
 		this.RestoreAppStoreMapAppsSet();
 
-		// @decky/ui currently reverses this map's key/value types.
-		// TODO(ynhhoJ): Fix later after the correct types are merged
-		const mapApps = appStore.m_mapApps as unknown as Map<number, IAppOverview>;
-		const originalSet = mapApps.set;
+		const map = appStore.m_mapApps;
+		const originalSet = map.set;
 		const instance = this;
 
-		this.patchedAppStoreMapApps = mapApps;
-		this.originalAppStoreMapAppsSet = originalSet;
-		mapApps.set = function (appId, appOverview) {
+		this.appStoreMapPatch = { map, originalSet };
+		map.set = function (appId, appOverview) {
 			instance.patchAppOverviewFromCache(appOverview);
 
 			return originalSet.call(this, appId, appOverview);
@@ -151,13 +156,13 @@ export class SteamPlayTimePatches implements Mountable {
 	}
 
 	private RestoreAppStoreMapAppsSet() {
-		if (!this.patchedAppStoreMapApps || !this.originalAppStoreMapAppsSet) {
+		if (!this.appStoreMapPatch) {
 			return;
 		}
 
-		this.patchedAppStoreMapApps.set = this.originalAppStoreMapAppsSet;
-		this.patchedAppStoreMapApps = null;
-		this.originalAppStoreMapAppsSet = null;
+		const { map, originalSet } = this.appStoreMapPatch;
+		map.set = originalSet;
+		this.appStoreMapPatch = null;
 	}
 
 	private appInfoStoreOnAppOverviewChange(appIds: number[]) {
@@ -226,23 +231,40 @@ export class SteamPlayTimePatches implements Mountable {
 		return appOverview;
 	}
 
-	private patchOverviewWithValues(
-		appOverview: SteamAppOverview,
+	private patchOverviewWithValues<T extends SteamAppOverview>(
+		appOverview: T,
 		overallTime: number,
 		lastTwoWeeksTime: number,
 		lastPlayedDate: number,
-	): SteamAppOverview {
-		if (appOverview.app_type === EAppType.Shortcut) {
-			appOverview.minutes_playtime_forever = Number.parseFloat(
-				(overallTime / 60).toFixed(1),
+		copyOnChange = false,
+	): T {
+		const overallMinutes = Number.parseFloat((overallTime / 60).toFixed(1));
+		const lastTwoWeeksMinutes = Number.parseFloat(
+			(lastTwoWeeksTime / 60).toFixed(1),
+		);
+
+		if (copyOnChange) {
+			if (
+				appOverview.minutes_playtime_forever === overallMinutes &&
+				appOverview.minutes_playtime_last_two_weeks === lastTwoWeeksMinutes &&
+				appOverview.rt_last_time_locally_played === lastPlayedDate &&
+				appOverview.rt_last_time_played === lastPlayedDate &&
+				appOverview.rt_last_time_played_or_installed === lastPlayedDate
+			) {
+				return appOverview;
+			}
+
+			appOverview = Object.assign(
+				Object.create(Object.getPrototypeOf(appOverview)),
+				appOverview,
 			);
-			appOverview.minutes_playtime_last_two_weeks = Number.parseFloat(
-				(lastTwoWeeksTime / 60).toFixed(1),
-			);
-			appOverview.rt_last_time_locally_played = lastPlayedDate;
-			appOverview.rt_last_time_played = lastPlayedDate;
-			appOverview.rt_last_time_played_or_installed = lastPlayedDate;
 		}
+
+		appOverview.minutes_playtime_forever = overallMinutes;
+		appOverview.minutes_playtime_last_two_weeks = lastTwoWeeksMinutes;
+		appOverview.rt_last_time_locally_played = lastPlayedDate;
+		appOverview.rt_last_time_played = lastPlayedDate;
+		appOverview.rt_last_time_played_or_installed = lastPlayedDate;
 
 		return appOverview;
 	}
