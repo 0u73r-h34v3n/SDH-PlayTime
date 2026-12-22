@@ -16,6 +16,14 @@ Recommendation: for ease of reading, use the following order:
 - Changed
 - Fixed
 -->
+## [3.3.5] - 2026-12-22
+
+### Changed
+- Updated frontend build tooling to TypeScript 7.1.2 and Vite 8.4.5.
+
+### Fixed
+- Non-Steam games on Steam Home now show their saved playtime instead of “No playtime yet” after Steam or Decky Loader restarts.
+
 ## [3.3.4] - 2026-12-13
 
 ### Changed
