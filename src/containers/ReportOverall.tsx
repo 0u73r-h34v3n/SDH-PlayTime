@@ -10,6 +10,7 @@ import { GamesTimeBarView } from "../components/statistics/GamesTimeBarView";
 import { PieView } from "../components/statistics/PieView";
 import { useLocator } from "../locator";
 import { $toggleUpdateInListeningComponents } from "@src/stores/ui";
+import { t } from "@src/i18n";
 
 export const ReportOverall = () => {
 	const {
@@ -26,7 +27,7 @@ export const ReportOverall = () => {
 	const selectedSortOptionByKey =
 		getSelectedSortOptionByKey(selectedSortByOption) || "MOST_PLAYED";
 	const sortOptionName = SortBy[selectedSortOptionByKey].name;
-	const sectionTitle = `Sort ${sortOptionName}`;
+	const sectionTitle = t("report.sortBy", { name: sortOptionName });
 
 	useEffect(() => {
 		return $toggleUpdateInListeningComponents.subscribe(() => {
@@ -51,11 +52,11 @@ export const ReportOverall = () => {
 	);
 
 	if (isLoading) {
-		return <div>Loading...</div>;
+		return <div>{t("common.loading")}</div>;
 	}
 
 	if (!data) {
-		return <div>Error while loading data</div>;
+		return <div>{t("common.errorLoadingData")}</div>;
 	}
 
 	const onOptionsPress = () => {
