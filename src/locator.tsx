@@ -1,7 +1,9 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { DEFAULTS, type PlayTimeSettings } from "./app/settings";
+import { getErrorText, loadSettings } from "./app/settingsLoader";
 import type { Locator, LocatorDependencies } from "./app/system";
 import type { JSX } from "react";
+import { toaster } from "@decky/api";
 
 const LocatorContext = createContext<Locator | null>(null);
 
@@ -26,10 +28,20 @@ export const LocatorProvider: React.FC<
 
 	useEffect(() => {
 		setIsLoaded(false);
+		setCurrentSettings(DEFAULTS);
 
-		settings.get().then((it) => {
-			setCurrentSettings(it);
-			setIsLoaded(true);
+		return loadSettings(settings, {
+			onLoaded: (loadedSettings) => {
+				setCurrentSettings(loadedSettings);
+				setIsLoaded(true);
+			},
+			onFallback: () => setIsLoaded(true),
+			notifyError: (error) => {
+				toaster.toast({
+					title: "PlayTime: error",
+					body: getErrorText(error),
+				});
+			},
 		});
 	}, [settings]);
 

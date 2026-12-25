@@ -127,6 +127,15 @@ const sortByKeys = (Object.keys(SortBy) as Array<SortByObjectKeys>).map(
 	(key) => SortBy[key].key,
 );
 
+function isNotFoundError(error: unknown): boolean {
+	const message =
+		typeof error === "string"
+			? error
+			: (error as { message?: unknown } | null | undefined)?.message;
+
+	return typeof message === "string" && /^not found\b/i.test(message);
+}
+
 function parseSettings(value: unknown): unknown {
 	if (typeof value !== "string") return value;
 
@@ -135,6 +144,28 @@ function parseSettings(value: unknown): unknown {
 	} catch {
 		return undefined;
 	}
+}
+
+async function readStoredSettings(): Promise<unknown> {
+	let raw: unknown;
+
+	try {
+		raw = await SteamClient.Storage.GetJSON(PLAY_TIME_SETTINGS_KEY);
+	} catch (error) {
+		if (isNotFoundError(error)) return undefined;
+		throw error;
+	}
+
+	if (isPlainObject(raw) && typeof raw.result === "number") {
+		if (isNotFoundError(raw)) return undefined;
+		throw new Error(
+			typeof raw.message === "string" && raw.message !== ""
+				? raw.message
+				: `Storage read failed with result ${raw.result}`,
+		);
+	}
+
+	return parseSettings(raw);
 }
 
 function toFiniteNumber(value: unknown): number | undefined {
@@ -270,53 +301,36 @@ function toStoredSettings(settings: PlayTimeSettings): UnknownRecord {
 
 export class Settings {
 	private readonly initialization: Promise<void>;
+	private writeQueue: Promise<unknown> = Promise.resolve();
 
 	constructor() {
-		this.initialization = this.normalizeStoredSettings()
-			.then(() => undefined)
-			.catch((error: unknown) => {
+		this.initialization = this.normalizeStoredSettings().catch(
+			(error: unknown) => {
 				logger.error("Unable to normalize settings", error);
-			});
+			},
+		);
 	}
 
-	private async normalizeStoredSettings(): Promise<PlayTimeSettings> {
-		let raw: unknown;
-		try {
-			raw = await SteamClient.Storage.GetJSON(PLAY_TIME_SETTINGS_KEY);
-		} catch (error) {
-			if (error instanceof Error && error.message === "Not found") {
-				const defaults = createDefaultSettings();
+	private async normalizeStoredSettings(): Promise<void> {
+		const current = await readStoredSettings();
+		const normalized = toStoredSettings(normalizeSettings(current));
 
-				await SteamClient.Storage.SetObject(
-					PLAY_TIME_SETTINGS_KEY,
-					toStoredSettings(defaults),
-				);
-
-				return defaults;
-			}
-			throw error;
+		if (!isEqual(current, normalized)) {
+			await SteamClient.Storage.SetObject(PLAY_TIME_SETTINGS_KEY, normalized);
 		}
+	}
 
-		const parsed = parseSettings(raw);
-		const normalized = normalizeSettings(parsed);
-		const stored = toStoredSettings(normalized);
+	private enqueueWrite<T>(write: () => Promise<T>): Promise<T> {
+		const result = this.writeQueue.then(write);
+		this.writeQueue = result.catch(() => undefined);
 
-		if (!isEqual(parsed, stored)) {
-			await SteamClient.Storage.SetObject(PLAY_TIME_SETTINGS_KEY, stored);
-		}
-
-		return normalized;
+		return result;
 	}
 
 	async get(): Promise<PlayTimeSettings> {
 		await this.initialization;
 
-		const settings = await this.normalizeStoredSettings();
-
-		return {
-			...settings,
-			displayTime: { ...settings.displayTime },
-		};
+		return normalizeSettings(await readStoredSettings());
 	}
 
 	async isVersionNew(): Promise<boolean> {
@@ -331,22 +345,29 @@ export class Settings {
 	}
 
 	async markVersionAsSeen(): Promise<void> {
-		const settings = await this.get();
-
-		await this.save({
-			...settings,
-			lastSeenVersion: PLUGIN_VERSION,
-		});
+		await this.update({ lastSeenVersion: PLUGIN_VERSION });
 	}
 
 	async save(data: PlayTimeSettings): Promise<void> {
-		await this.initialization;
+		await this.enqueueWrite(async () => {
+			await this.initialization;
+			await SteamClient.Storage.SetObject(
+				PLAY_TIME_SETTINGS_KEY,
+				toStoredSettings(normalizeSettings(data)),
+			);
+		});
+	}
 
-		const normalized = normalizeSettings(data);
+	async update(patch: Partial<PlayTimeSettings>): Promise<PlayTimeSettings> {
+		return this.enqueueWrite(async () => {
+			const updated = normalizeSettings({ ...(await this.get()), ...patch });
 
-		await SteamClient.Storage.SetObject(
-			PLAY_TIME_SETTINGS_KEY,
-			toStoredSettings(normalized),
-		);
+			await SteamClient.Storage.SetObject(
+				PLAY_TIME_SETTINGS_KEY,
+				toStoredSettings(updated),
+			);
+
+			return updated;
+		});
 	}
 }

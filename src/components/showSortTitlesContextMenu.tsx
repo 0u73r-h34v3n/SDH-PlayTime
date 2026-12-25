@@ -4,6 +4,7 @@ import {
 	type SortByObjectKeys,
 	getSelectedSortOptionByKey,
 } from "@src/app/sortPlayTime";
+import logger from "@src/utils/logger";
 import type { Locator } from "@src/app/system";
 
 type ShowSortTitlesContextMenuProperties = {
@@ -33,18 +34,11 @@ export function showSortTitlesContextMenu({
 						<MenuItem
 							key={SortBy[key].key}
 							onSelected={() => {
-								const selectedSortType = SortBy[key].key;
-
 								settings
-									.save({
-										...currentSettings,
-										selectedSortByOption: selectedSortType,
-									})
-									.then(() => {
-										setCurrentSettings((value) => ({
-											...value,
-											selectedSortByOption: selectedSortType,
-										}));
+									.update({ selectedSortByOption: SortBy[key].key })
+									.then(setCurrentSettings)
+									.catch((error: unknown) => {
+										logger.error("Unable to save sort order", error);
 									});
 							}}
 							disabled={key === selectedOption}
