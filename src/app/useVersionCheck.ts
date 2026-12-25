@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useLocator } from "@src/locator";
+import logger from "@src/utils/logger";
 
 /**
  * Hook to manage version checking and changelog visibility
@@ -10,14 +11,23 @@ export function useVersionCheck() {
 	const [showChangelogButton, setShowChangelogButton] = useState(false);
 
 	useEffect(() => {
-		settings.isVersionNew().then((isNew) => {
-			setShowChangelogButton(isNew);
-		});
+		settings
+			.isVersionNew()
+			.then((isNew) => {
+				setShowChangelogButton(isNew);
+			})
+			.catch((error: unknown) => {
+				logger.error("Unable to check for a new version", error);
+			});
 	}, [settings]);
 
 	const markVersionAsSeen = async () => {
-		await settings.markVersionAsSeen();
-		setShowChangelogButton(false);
+		try {
+			await settings.markVersionAsSeen();
+			setShowChangelogButton(false);
+		} catch (error) {
+			logger.error("Unable to mark version as seen", error);
+		}
 	};
 
 	return {

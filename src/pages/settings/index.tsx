@@ -22,6 +22,7 @@ import {
 	type VibrantSwatch,
 	type WeekStartDay,
 } from "@src/app/settings";
+import { getErrorText } from "@src/app/settingsLoader";
 import { Tab } from "@src/components/Tab";
 import { useLocator } from "@src/locator";
 import { FileChecksum } from "./checksums";
@@ -103,16 +104,24 @@ const GeneralSettings = () => {
 	const { settings, setCurrentSettings } = useLocator();
 	const [current, setCurrent] = useState<PlayTimeSettings>(DEFAULTS);
 	const [loaded, setLoaded] = useState<boolean>(false);
+	const [loadError, setLoadError] = useState<string | null>(null);
 	const shouldSaveSettings = useRef(false);
 	const saveQueue = useRef(Promise.resolve());
 
 	useEffect(() => {
 		setLoaded(false);
+		setLoadError(null);
 
-		settings.get().then((r) => {
-			setCurrent(r);
-			setLoaded(true);
-		});
+		settings
+			.get()
+			.then((loadedSettings) => {
+				setCurrent(loadedSettings);
+				setLoaded(true);
+			})
+			.catch((error: unknown) => {
+				logger.error("Unable to load settings", error);
+				setLoadError(getErrorText(error));
+			});
 	}, [settings]);
 
 	const updateSettings = (
@@ -141,8 +150,12 @@ const GeneralSettings = () => {
 		});
 	}, [current, settings, setCurrentSettings]);
 
+	if (loadError !== null) {
+		return <div>Unable to load settings: {loadError}</div>;
+	}
+
 	if (!loaded) {
-		return null;
+		return <div>Loading...</div>;
 	}
 
 	return (

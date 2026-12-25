@@ -70,6 +70,117 @@ describe("Settings", () => {
 		});
 	});
 
+	test.each([
+		["a plain object", { result: 2, message: "Not found" }],
+		["a string", "Not found"],
+		["an Error with extra text", new Error("Not found: key")],
+	])(
+		"saves defaults when storage rejects with %s",
+		async (_name, rejection) => {
+			globalThis.SteamClient.Storage.GetJSON = async () => {
+				if (stored === undefined) throw rejection;
+				return stored;
+			};
+
+			const result = await new Settings().get();
+
+			expect(result).toEqual(DEFAULTS);
+			expect(writes).toHaveLength(1);
+		},
+	);
+
+	test("saves defaults when storage resolves with a not found response", async () => {
+		globalThis.SteamClient.Storage.GetJSON = async () =>
+			stored ?? { result: 2, message: "Not found" };
+
+		expect(await new Settings().get()).toEqual(DEFAULTS);
+		expect(writes).toHaveLength(1);
+	});
+
+	test("keeps stored settings when storage resolves with another response", async () => {
+		globalThis.SteamClient.Storage.GetJSON = async () => ({
+			result: 2,
+			message: "Storage unavailable",
+		});
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+
+		await expect(new Settings().get()).rejects.toThrow("Storage unavailable");
+
+		expect(writes).toHaveLength(0);
+		consoleError.mockRestore();
+	});
+
+	test("does not treat unrelated not found errors as missing settings", async () => {
+		globalThis.SteamClient.Storage.GetJSON = async () => {
+			throw new Error("Method not found");
+		};
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+
+		await expect(new Settings().get()).rejects.toThrow("Method not found");
+
+		expect(writes).toHaveLength(0);
+		consoleError.mockRestore();
+	});
+
+	test("returns stored settings when writing the normalized form fails", async () => {
+		store({ coverScale: 1.5 });
+		globalThis.SteamClient.Storage.SetObject = async () => {
+			throw new Error("write failed");
+		};
+		const consoleError = spyOn(console, "error").mockImplementation(() => {});
+
+		expect((await new Settings().get()).coverScale).toBe(1.5);
+
+		expect(consoleError).toHaveBeenCalled();
+		consoleError.mockRestore();
+	});
+
+	test("update changes only the given properties", async () => {
+		store({ coverScale: "1.5", weekStartsOn: 0 });
+		const settings = new Settings();
+
+		const updated = await settings.update({ selectedSortByOption: "name" });
+
+		expect(updated).toEqual({
+			...DEFAULTS,
+			coverScale: 1.5,
+			weekStartsOn: 0,
+			selectedSortByOption: "name",
+		});
+		expect(await settings.get()).toEqual(updated);
+	});
+
+	test("concurrent updates do not overwrite each other", async () => {
+		const settings = new Settings();
+
+		await Promise.all([
+			settings.update({ selectedSortByOption: "name" }),
+			settings.update({ weekStartsOn: 0 }),
+		]);
+
+		const result = await settings.get();
+		expect(result.selectedSortByOption).toBe("name");
+		expect(result.weekStartsOn).toBe(0);
+	});
+
+	test("a failed update writes nothing and does not block later ones", async () => {
+		const settings = new Settings();
+		await settings.get();
+		writes = [];
+		const getJSON = globalThis.SteamClient.Storage.GetJSON;
+		globalThis.SteamClient.Storage.GetJSON = async () => {
+			throw new Error("Storage unavailable");
+		};
+
+		await expect(settings.update({ weekStartsOn: 0 })).rejects.toThrow(
+			"Storage unavailable",
+		);
+		expect(writes).toHaveLength(0);
+
+		globalThis.SteamClient.Storage.GetJSON = getJSON;
+		expect((await settings.update({ weekStartsOn: 0 })).weekStartsOn).toBe(0);
+	});
+
 	test("migrates legacy settings and coerces every property", async () => {
 		store({
 			gameChartStyle: "0",
